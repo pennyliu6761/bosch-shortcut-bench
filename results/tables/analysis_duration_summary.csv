@@ -1,0 +1,2 @@
+auroc_relative_duration,auroc_raw_duration,median_delta_anomalies,anomaly_delta_p05,anomaly_delta_p95,normal_delta_p05,normal_delta_p95,anomalies_with_delta_ge_1
+0.9847076330532213,0.6391193977591036,0.8390411086309524,0.6397689401599054,0.9351003366750437,0.9457364341085271,1.043809345993812,0

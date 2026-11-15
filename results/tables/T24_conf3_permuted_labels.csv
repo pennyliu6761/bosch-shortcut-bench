@@ -1,0 +1,4 @@
+method,AUROC k=0,AUROC k=3
+CORAL + LR,0.656,0.7
+DANN,0.608,0.601
+Ours-B,0.82,0.818
