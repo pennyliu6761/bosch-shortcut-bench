@@ -187,4 +187,13 @@ of 20 permutations in X3; X1P left out; the 24-band variant of X6 left out. This
 
 ## Amendments
 
-(none)
+1. **2026-12-29, after X0.** Correction of the freezing time in the header. The file was committed to the public repository at 14:32
+   (Asia/Taipei), commit 0c3a269. The entry "15:30" is a clerical error; the content was not changed after the commit.
+2. **2026-12-29, after X0.** The results of X0 differ from the submitted ones, mainly for DANN and Ours-C. To find the reason, steps X1,
+   X1C and X0S and a part of X0I were run on a second computer, and their output was seen before the remaining steps were run on the
+   author's computer. In addition, DANN with the submitted lambda and epochs was run with a new initialization for every seed. No
+   setting of any step was changed because of this. All reported numbers come from the author's computer.
+3. **2026-12-29, after X0.** Step X0V added (exploratory, not pre-specified): the submitted settings of DANN and Ours-C on the fixed test
+   set, initialized with the shot seed instead of always seed 0. It separates the effect of the initialization from that of the
+   hyper-parameter selection. It does not enter the main comparison.
+4. **2026-12-29, after X0.** None of the reductions listed under "Computing time" is used.
