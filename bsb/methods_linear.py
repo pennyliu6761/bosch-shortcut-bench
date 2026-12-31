@@ -21,6 +21,19 @@ def stats(files):
     return R.mean(0), R.std(0) + 1e-6
 
 
+class MultiLinear:
+    """Revision R1: several linear classifiers at once; decision_function returns one column per classifier."""
+    def __init__(s, clfs): s.W = np.stack([c.coef_[0] for c in clfs], 1); s.b = np.array([c.intercept_[0] for c in clfs])
+    def decision_function(s, Z): return Z @ s.W + s.b
+
+
+def fit_logit(C, Z, L):
+    """Class-balanced logistic regression; a tuple of C values gives a MultiLinear (used by nested selection)."""
+    if isinstance(C, (tuple, list)):
+        return MultiLinear([fit_logit(c, Z, L) for c in C])
+    return LogisticRegression(C=C, class_weight='balanced', max_iter=3000).fit(Z, L)
+
+
 def src_machines(src):
     return [mm for mm in np.unique(M[src]) if (M[src] == mm).sum() >= 3] or list(np.unique(M[src]))
 
@@ -64,10 +77,10 @@ def domain_norm_training(m, norm=True, exclude=()):
     """Normalised source windows and their (bag) labels. exclude: further machines left out (nested validation)."""
     Z, L = [], []
     if not norm:
-        allr = H.rows(np.where(M != m)[0]); mu = H.WX[allr].mean(0); sd = H.WX[allr].std(0) + 1e-6
+        allr = H.rows(np.where(H.src_mask(m))[0]); mu = H.WX[allr].mean(0); sd = H.WX[allr].std(0) + 1e-6
     for g in cfg.label_ops(H.OPS):
         for mm in H.MACH:
-            if mm == m or mm in exclude:
+            if mm == m or mm in exclude or mm in H.EXCL:
                 continue
             nf = np.where((OP == g) & (M == mm) & (y == 0))[0]
             if len(nf) < 3:
@@ -126,11 +139,12 @@ class LRDir:
         return best[1]
 
     def fit_fold(s, m, S, k):
-        if m in s.cache:
-            s.clf = s.cache[m]; return
+        key = m if not H.EXCL else ('inner', *H.sources(m))   # the classifier depends on its training machine(s) only
+        if key in s.cache:
+            s.clf = s.cache[key]; return
         C = s.C if s.C is not None else s.choose_C(m); s.chosen[m] = C
         Z, L = domain_norm_training(m, s.norm)
-        s.clf = LogisticRegression(C=C, class_weight='balanced', max_iter=3000).fit(Z, L); s.cache[m] = s.clf
+        s.clf = fit_logit(C, Z, L); s.cache[key] = s.clf
 
     def _pooled(s, src, sm):
         st = [stats(src[M[src] == mm]) for mm in sm]
@@ -139,7 +153,7 @@ class LRDir:
     def prepare(s, m, g, src, shots, k):
         sm = src_machines(src)
         if not s.norm:
-            allr = H.rows(np.where(M != m)[0]); mu = H.WX[allr].mean(0); sd = H.WX[allr].std(0) + 1e-6
+            allr = H.rows(np.where(H.src_mask(m))[0]); mu = H.WX[allr].mean(0); sd = H.WX[allr].std(0) + 1e-6
             return dict(mu=mu, sd=sd, src=src, sm=sm, raw=(mu, sd))
         if k > 0:
             mu, sd = stats(shots)
@@ -160,6 +174,8 @@ class LRDir:
 def eb_ratio(m):
     """Per-feature between/within-machine variance ratio t_hat (Section 3.3.4), from SOURCE machines only.
     Within-machine variance = variance of recording means of normal recordings; median over operations."""
+    if H.EXCL:          # revision R1, nested validation: use the ratio of the outer fold (its two source machines)
+        m = H.EXCL[0]
     if m in _tcache:
         return _tcache[m]
     srcm = [mm for mm in H.MACH if mm != m]; R = []
@@ -192,9 +208,27 @@ class LRDirEB(LRDir):
         return dict(mu=mu, sd=sd, src=src, sm=sm)
 
 
+def between_recording_var(src, sm):
+    """Revision R1: variance of the recording means of normal recordings within a source machine (mean over machines)."""
+    return np.mean([np.var([H.WX[H.ROWS[i]].mean(0) for i in src[M[src] == mm]], axis=0, ddof=1) for mm in sm], 0)
+
+
+class EBNormOnly(LRDirEB):
+    """Revision R1: label-free baseline in the feature space of Ours-B. Window score = mean squared z-score after
+    EB normalisation; same pooling, same source reference (each source machine with its own statistics), no classifier."""
+    def __init__(s): super().__init__(C=0.0)
+    def fit_fold(s, m, S, k): s.clf = _MeanSquare()
+
+
+class _MeanSquare:
+    def decision_function(s, Z): return (Z ** 2).mean(1)
+
+
 class EBVar(LRDirEB):
     """EB ablation (Table 18). mode: 'eb' per-feature t (= Ours-B), 'scalar' median t, 't1' t = 1, 'fixed' w = wf,
-    'mean_only' shrink the mean but keep the shot scale, 'pooled' w = 0."""
+    'mean_only' shrink the mean but keep the shot scale, 'pooled' w = 0.
+    Revision R1 adds 'var_only' (shot mean, shrunk scale), 'recvar' (EB, with the between-recording variance that k shots
+    miss added to the shot variance) and 'recvar_shots' (shot mean and the corrected shot scale, no shrinkage)."""
     def __init__(s, mode='eb', wf=0.5, C=1e-5):
         super().__init__(C=C); s.mode = mode; s.wf = wf
 
@@ -207,7 +241,11 @@ class EBVar(LRDirEB):
         if s.mode == 't1': t = np.ones_like(t)
         w = k * t / (k * t + 1)
         if s.mode == 'fixed': w = np.full_like(t, s.wf)
-        mu = w * mus + (1 - w) * mu0
+        if s.mode in ('recvar', 'recvar_shots'):
+            sds = np.sqrt(sds ** 2 + between_recording_var(src, sm) / k)
+            if s.mode == 'recvar_shots':
+                return dict(mu=mus, sd=sds, src=src, sm=sm)
+        mu = mus if s.mode == 'var_only' else w * mus + (1 - w) * mu0
         sd = sds if s.mode == 'mean_only' else np.sqrt(w * sds ** 2 + (1 - w) * sd0 ** 2)
         return dict(mu=mu, sd=sd, src=src, sm=sm)
 

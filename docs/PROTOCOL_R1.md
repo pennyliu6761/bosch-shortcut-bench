@@ -197,3 +197,9 @@ of 20 permutations in X3; X1P left out; the 24-band variant of X6 left out. This
    set, initialized with the shot seed instead of always seed 0. It separates the effect of the initialization from that of the
    hyper-parameter selection. It does not enter the main comparison.
 4. **2026-12-29, after X0.** None of the reductions listed under "Computing time" is used.
+5. **2026-12-30, after all steps (exploratory, not pre-specified).** `scripts/52_r1_additional.py` adds runs of linear models to check
+   statements in the text: an EB weight computed from averaged variances and the factor 1.5, the fixed weight applied to the mean or to
+   the variance only, Ours-B with C selected under a ratio of 1, CORAL + LR with a wider grid (its selected alpha was at the edge of the
+   grid), Ours-A with the 48 original bands and with the bands above 75 Hz, and the label permutation of the original confirmation with
+   20 further permutations under the original settings. They were chosen after the main results were known, and their output was first
+   seen on a second computer. They do not replace any main result and are reported whatever their outcome.

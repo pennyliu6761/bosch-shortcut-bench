@@ -65,7 +65,6 @@ if __name__ == '__main__':
         dur = load('duration_baseline', sfx)
         if dur is not None:
             dm = dur.groupby('k').ap.mean()
-            ap_t = ap_t.astype(object)   # the reference row mixes numbers and text
             ap_t.loc['Reference: duration only'] = [f'{dm.get(int(c[2:]), np.nan):.3f}' if c.startswith('k=') else 'shortcut' for c in ap_t.columns]
         sheets['T11_AP_main'] = ap_t
         au_t, _ = mean_sd(main, 'auroc', order=ORDER); sheets['T12_AUROC_main'] = au_t

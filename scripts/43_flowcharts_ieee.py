@@ -1,5 +1,5 @@
 """Column-width schematic figures for the IEEE Access version: Fig. 1 (framework), Fig. 2 (protocol), Fig. 5 (method).
-Drawn at final size (one column = 3.46 in); text is 7.5-8 pt. Output: work/figures_ieee/liu1, liu2, liu5 (.png + .pdf).
+Drawn at final size (one column = 3.46 in); text is 7.5-8 pt. Output: work/results_r1/figures/liu1, liu2, liu5 (.png + .pdf).
 Run:  python scripts/43_flowcharts_ieee.py   (needs only matplotlib; no data)
 """
 import os
@@ -11,13 +11,13 @@ from matplotlib.patches import FancyBboxPatch, Rectangle, FancyArrowPatch
 try:
     import _common  # noqa: F401
     from bsb import paths
-    OUT = os.path.join(paths.WORK, 'figures_ieee')
+    OUT = os.path.join(paths.WORK, 'results_r1', 'figures')
 except Exception:
     OUT = 'figures_ieee'
 os.makedirs(OUT, exist_ok=True)
 W = 3.46
 plt.rcParams.update({'font.family': 'sans-serif', 'font.sans-serif': ['Arial', 'Liberation Sans', 'Helvetica', 'DejaVu Sans'],
-                     'font.size': 8, 'savefig.dpi': 300, 'pdf.fonttype': 42})
+                     'font.size': 8, 'mathtext.fontset': 'stixsans', 'savefig.dpi': 300, 'pdf.fonttype': 42})
 BLUE, LBLUE, GREY, ORANGE, GREEN = '#0072B2', '#DCEAF5', '#EEEEEE', '#D55E00', '#009E73'
 
 
@@ -48,13 +48,13 @@ def save(fig, n):
 
 def fig1():
     """Research framework: five stages, top to bottom."""
-    fig, ax = canvas(3.3)
+    fig, ax = canvas(3.75)
     stages = [('1  Shortcut audit', 'Duration alone separates anomalies (AUROC 0.985)'),
-              ('2  Length-free representation', 'Fixed windows, central 15–85%, top-3 pooling'),
-              ('3  Few-shot protocol', 'Leave one machine out; k normal shots per operation'),
-              ('4  Detectors', 'Eight baselines and Ours-A, Ours-B, Ours-C'),
-              ('5  Evaluation', 'AP, trimming control, statistics, confirmations')]
-    h, gap, x, w = 0.15, 0.045, 0.03, 0.80; top = 0.97
+              ('2  Length-controlled representation', 'Fixed windows, central 15–85%, top-3 pooling'),
+              ('3  Few-shot protocol', 'Leave one machine out; k shots; fixed test set'),
+              ('4  Detectors', 'Nine baselines, Ours-A, B, C; one tuning rule'),
+              ('5  Evaluation', 'AP, length control, effect sizes, repeated runs')]
+    h, gap, x, w = 0.128, 0.041, 0.03, 0.80; top = 0.98
     ys = [top - h - i * (h + gap) for i in range(len(stages))]
     for (t, s), y in zip(stages, ys):
         box(ax, x, y, w, h, t, s, fc=GREY if t.startswith('1') else LBLUE, ec='#666666' if t.startswith('1') else BLUE)
@@ -64,8 +64,12 @@ def fig1():
     xr = x + w + 0.035
     ax.plot([x + w, xr, xr], [ys[0] + h / 2, ys[0] + h / 2, ys[4] + h / 2], color=ORANGE, lw=1.0, ls='--')
     arrow(ax, xr, ys[4] + h / 2, x + w + 0.004, ys[4] + h / 2, color=ORANGE, ls='--')
-    ax.text(xr + 0.02, (ys[0] + ys[4]) / 2 + h / 2, 'Trimming\ncontrol\nfor every\ndetector', rotation=0, ha='left',
+    ax.text(xr + 0.02, (ys[0] + ys[4]) / 2 + h / 2, 'Length\ncontrol:\ntrimming,\nthen AP at\nmatched\nlengths', rotation=0, ha='left',
             va='center', fontsize=7.5, color=ORANGE)
+    # outcome (Section XI-D)
+    yo = ys[4] - gap - 0.108
+    box(ax, x, yo, w, 0.108, 'Recommendations for a new machine', 'Control length; start source-only; shrink statistics', fc='#E3F1EA', ec=GREEN)
+    arrow(ax, x + w / 2, ys[4] - 0.004, x + w / 2, yo + 0.108 + 0.004)
     save(fig, 1)
 
 
@@ -82,15 +86,15 @@ def fig2():
             xx = x0 + j * cw + 0.008; ww = cw - 0.016
             if i == j:
                 ax.add_patch(Rectangle((xx, y), ww * 0.36, rh, fc=LBLUE, ec=BLUE, lw=0.8))
-                ax.text(xx + ww * 0.18, y + rh / 2, 'k\nshots', ha='center', va='center', fontsize=7.5)
+                ax.text(xx + ww * 0.18, y + rh / 2, 'shot\npool', ha='center', va='center', fontsize=7.5)
                 ax.add_patch(Rectangle((xx + ww * 0.36, y), ww * 0.64, rh, fc='white', ec=ORANGE, lw=0.8, hatch='////'))
                 ax.text(xx + ww * 0.68, y + rh / 2, 'test', ha='center', va='center', fontsize=7.5,
                         bbox=dict(fc='white', ec='none', pad=0.5))
             else:
                 ax.add_patch(Rectangle((xx, y), ww, rh, fc=GREY, ec='#888888', lw=0.6))
                 ax.text(xx + ww / 2, y + rh / 2, 'source', ha='center', va='center', fontsize=7.5)
-    ax.text(0.5, 0.08, 'Source: normal + anomalous, labels used for training.  k shots: normal target\n'
-            'recordings per operation, k = 0, 1, 3, 5 (10 exploratory), 5 random draws.',
+    ax.text(0.5, 0.08, 'Shot pool: five normal recordings per operation, never tested. The first k\n'
+            '(0, 1, 3, 5) are used, so the test set is the same for every k. Five random draws.',
             ha='center', va='center', fontsize=7.2, color='#333333')
     save(fig, 2)
 
@@ -98,24 +102,24 @@ def fig2():
 def fig5():
     """Architecture of Ours-B and Ours-C."""
     fig, ax = canvas(3.6)
-    x, w, h = 0.04, 0.62, 0.115
-    steps = [('Window features', '144 log band energies per window', LBLUE, BLUE),
-             ('Domain normalization', 'z = (φ − mean) / SD', '#E3F1EA', GREEN),
+    x, w, h = 0.01, 0.60, 0.115
+    steps = [('Window features', '138 log band energies per window', LBLUE, BLUE),
+             ('Domain normalization', r'$\tilde{\phi} = (\phi - \mu)\,/\,\sigma$', '#E3F1EA', GREEN),
              ('Logistic window scorer', 'Trained on labeled source windows', LBLUE, BLUE),
-             ('Top-3 pooling + robust z', 'Recording score z_B  →  Ours-B', LBLUE, BLUE)]
+             ('Top-3 pooling + robust z', r'Recording score $z_{\rm B}$ (Ours-B)', LBLUE, BLUE)]
     ys = [0.85, 0.66, 0.47, 0.28]
     for (t, s, fc, ec), y in zip(steps, ys):
         box(ax, x, y, w, h, t, s, fc=fc, ec=ec)
     for y0, y1 in zip(ys[:-1], ys[1:]):
         arrow(ax, x + w / 2, y0 - 0.003, x + w / 2, y1 + h + 0.003)
     # EB side note
-    bx, bw = 0.70, 0.28
-    box(ax, bx, 0.60, bw, 0.235, 'EB shrinkage', 'Target mean, SD =\nw · shots +\n(1 − w) · source\nw = k t / (k t + 1)',
-        fc='white', ec=GREEN, tsize=8, ssize=7.2)
+    bx, bw = 0.655, 0.335
+    box(ax, bx, 0.60, bw, 0.25, 'Shrinkage', r'$\hat{\mu} = w\mu_{\rm shot} + (1-w)\mu_{\rm src}$' + '\n' + r'$\hat{\sigma}^2 = w\sigma^2_{\rm shot} + (1-w)\sigma^2_{\rm src}$' + '\n' + 'Ours-A: $w = 1$' + '\n' + r'Ours-B: $w = kt\,/\,(kt+1)$',
+        fc='white', ec=GREEN, tsize=8, ssize=7)
     arrow(ax, bx - 0.003, 0.715, x + w + 0.003, 0.715, color=GREEN)
     # DANN branch and fusion
-    box(ax, bx, 0.28, bw, h, 'DANN', 'Robust z: z_DANN', fc='#FBE5D6', ec=ORANGE, tsize=8, ssize=7.2)
-    box(ax, 0.20, 0.05, 0.62, 0.11, 'Ours-C = z_B + z_DANN', 'Late fusion, equal weights fixed in advance', fc='#D0E4F2', ec=BLUE)
+    box(ax, bx, 0.28, bw, h, 'DANN', r'Robust z: $z_{\rm DANN}$', fc='#FBE5D6', ec=ORANGE, tsize=8, ssize=7.2)
+    box(ax, 0.20, 0.05, 0.62, 0.11, r'Ours-C: $\mathbf{z_{B} + z_{DANN}}$', 'Equal weights; sum standardized again, (8)', fc='#D0E4F2', ec=BLUE)
     arrow(ax, x + w / 2, ys[3] - 0.003, 0.40, 0.163)
     arrow(ax, bx + bw / 2, 0.277, 0.70, 0.163, color=ORANGE)
     save(fig, 5)

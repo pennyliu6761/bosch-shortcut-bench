@@ -18,6 +18,7 @@ import numpy as np, pandas as pd
 from sklearn.metrics import roc_auc_score, average_precision_score
 from . import paths
 from .data import load_index
+from . import cfg
 
 warnings.filterwarnings('ignore')
 
@@ -31,15 +32,38 @@ FEAT = None
 CLO, CHI, Q = 0.15, 0.85, 3
 _ALL = ROWS = None
 
+# ---- revision R1 (defaults reproduce the submitted version) ----
+INIT_SEED = None  # initialisation seed of the neural models; None = the seed given to the model (0 in the submitted version)
+EXCL = ()       # machines hidden while hyper-parameters are selected (nested validation); () = none
+COLS = None     # feature view: None = all columns, 'merged' = without FFT-empty bands, 'ge75' = only bands above 75 Hz
+RAWTRIM = {}    # (trim label, seed) -> {recording: window rows} for recordings trimmed before windowing
 
-def setup(feat='main', clo=0.15, chi=0.85, q=3):
-    """feat: feature set name; clo/chi: central range of relative positions kept; q: top-q pooling (q <= 0 -> mean)."""
-    global WX, WF, WP, FEAT, CLO, CHI, Q, _ALL, ROWS
-    if feat != FEAT:
+
+def src_mask(m):
+    """Boolean mask of the source recordings for target m (hidden machines are left out)."""
+    k = M != m
+    for e in EXCL:
+        k = k & (M != e)
+    return k
+
+
+def sources(m):
+    return [mm for mm in MACH if mm != m and mm not in EXCL]
+
+
+def setup(feat='main', clo=0.15, chi=0.85, q=3, cols=None):
+    """feat: feature set name; clo/chi: central range of relative positions kept; q: top-q pooling (q <= 0 -> mean);
+    cols: feature view (revision R1, see COLS)."""
+    global WX, WF, WP, FEAT, CLO, CHI, Q, _ALL, ROWS, COLS
+    if feat != FEAT or cols != COLS or RAWTRIM:
+        RAWTRIM.clear()
         WX = np.load(os.path.join(paths.FEAT_DIR, f'{feat}_X.npy'))
         WF = np.load(os.path.join(paths.FEAT_DIR, f'{feat}_fid.npy'))
         WP = np.load(os.path.join(paths.FEAT_DIR, f'{feat}_pos.npy'))
-        FEAT = feat
+        if cols is not None:
+            from .features import column_view
+            WX = np.ascontiguousarray(WX[:, column_view(feat, cols)])
+        FEAT = feat; COLS = cols
         order = np.argsort(WF, kind='stable'); bounds = np.searchsorted(WF[order], np.arange(len(d) + 1))
         _ALL = {i: order[bounds[i]:bounds[i + 1]] for i in range(len(d))}
     CLO, CHI, Q = clo, chi, q
@@ -59,14 +83,16 @@ def rows(files):
 
 
 def pool(v):
+    if np.ndim(v) == 2:     # revision R1: one column per hyper-parameter setting
+        return v.mean(0) if Q <= 0 else np.sort(v, axis=0)[-Q:].mean(0)
     return np.mean(v) if Q <= 0 else np.sort(v)[-Q:].mean()
 
 
 def trimmed_rows(i, mode='rand', rho=0.85, rng=None):
     """Window rows of recording i after keeping a contiguous fraction rho (Section 3.1.5).
-    mode: 'rand' (random start), 'end' (cut the end), 'start' (cut the start)."""
+    mode: 'rand' (random start), 'end' (cut the end), 'start' (cut the start), 'both' (cut both ends equally; R1)."""
     r = _ALL[i]
-    a = rng.uniform(0, 1 - rho) if mode == 'rand' else (0.0 if mode == 'end' else 1 - rho)
+    a = rng.uniform(0, 1 - rho) if mode == 'rand' else {'end': 0.0, 'start': 1 - rho, 'both': (1 - rho) / 2}[mode]
     return central(r[(WP[r] >= a) & (WP[r] <= a + rho)])
 
 
@@ -140,8 +166,11 @@ def _npz_records(path):
         return []
     z = np.load(path); n = len([k for k in z.files if k.startswith('key_')]); out = []
     for j in range(n):
-        meth, k, seed, mach = str(z[f'key_{j}']).split('|')
+        meth, k, seed, mach = str(z[f'key_{j}']).rsplit('|', 3)
         out.append(dict(method=meth, k=int(k), seed=int(seed), machine=mach, idx=z[f'idx_{j}'], score=z[f'score_{j}']))
+        for a in z.files:                       # revision R1: further arrays, stored as arr_<name>_<j>
+            if a.startswith('arr_') and a.rsplit('_', 1)[1] == str(j):
+                out[-1][a.rsplit('_', 1)[0]] = z[a]
     return out
 
 
@@ -155,7 +184,7 @@ class Saver:
         self.prev_scores = _npz_records(self.npz) if append else []
 
     def __call__(self, res):
-        df = pd.DataFrame([{k: v for k, v in r.items() if k not in ('idx', 'score')} for r in res])
+        df = pd.DataFrame([{k: v for k, v in r.items() if k not in ('idx', 'score') and not k.startswith('arr_')} for r in res])
         done = set(zip(df.method, df.k)) if len(df) else set()
         if self.prev is not None:
             keep = [(m, k) not in done for m, k in zip(self.prev.method, self.prev.k)]
@@ -166,6 +195,7 @@ class Saver:
             arrs = {}
             for j, r in enumerate(kept):
                 arrs[f'idx_{j}'] = r['idx']; arrs[f'score_{j}'] = r['score']
+                arrs.update({f'{a}_{j}': v for a, v in r.items() if a.startswith('arr_')})
                 arrs[f'key_{j}'] = np.array(f"{r['method']}|{r['k']}|{r['seed']}|{r['machine']}")
             np.savez_compressed(self.npz, **arrs)
         return self.csv

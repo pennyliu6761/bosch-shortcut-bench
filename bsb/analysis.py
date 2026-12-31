@@ -84,26 +84,30 @@ def worked_example(m='M02', g='OP07', k=1, seed=0, phi=15.0):
     src = np.where((OP == g) & (M != m) & (y == 0))[0]; sm = src_machines(src)
     st = [stats(src[M[src] == mm]) for mm in sm]; mu0 = np.mean([a for a, _ in st], 0); sd0 = np.mean([b for _, b in st], 0)
     mus, sds = stats(sh); mua, sda = stats(np.where((OP == g) & (M == m) & (y == 0))[0])
-    j = int(np.argsort(np.abs(t - np.median(t)))[0]); nb = len(band_centres('main'))
+    j = int(np.argsort(np.abs(t - np.median(t)))[0]); nb = len(band_centres('main')); jf = j
+    if H.COLS is not None:          # revision R1: map the column of a feature view back to its band
+        from .features import column_view
+        jf = int(column_view('main', H.COLS)[j])
     w = k * t[j] / (k * t[j] + 1); mu_eb = w * mus[j] + (1 - w) * mu0[j]; sd_eb = np.sqrt(w * sds[j] ** 2 + (1 - w) * sd0[j] ** 2)
-    return pd.DataFrame([dict(target=m, operation=g, k=k, seed=seed, feature=j, axis='xyz'[j // nb], band=j % nb,
-                              band_centre_hz=band_centres('main')[j % nb], t_hat=t[j], w=w,
+    return pd.DataFrame([dict(target=m, operation=g, k=k, seed=seed, feature=j, axis='xyz'[jf // nb], band=jf % nb,
+                              band_centre_hz=band_centres('main')[jf % nb], t_hat=t[j], w=w,
                               mu_pool=mu0[j], sd_pool=sd0[j], mu_shot=mus[j], sd_shot=sds[j], mu_eb=mu_eb, sd_eb=sd_eb,
                               mu_all_normals=mua[j], sd_all_normals=sda[j], phi=phi,
                               z_shot=(phi - mus[j]) / sds[j], z_eb=(phi - mu_eb) / sd_eb, z_all=(phi - mua[j]) / sda[j])])
 
 
 # ---------------------------------------------------------------- mechanism (Table 20)
-def mechanism(ks=(1, 3, 5, 10), seeds=5):
+def mechanism(ks=(1, 3, 5, 10), seeds=5, pool=0):
+    """pool > 0 (revision R1): compare with the normal recordings outside the shot pool, as in fixedtest."""
     y, OP, M = H.y, H.OP, H.M; rows = []
     for k in ks:
         acc = {e: dict(err=[], lsd=[], z2=[]) for e in ('Shots only', 'Pooled source', 'EB')}
         for sd in range(seeds):
-            S = H.make_shots(k, sd)
+            S = H.make_shots(k, sd); P = H.make_shots(max(k, pool), sd)
             for m in H.MACH:
                 t = eb_ratio(m); w = k * t / (k * t + 1)
                 for g in H.OPS:
-                    sh = S[(m, g)]; tn = np.setdiff1d(np.where((OP == g) & (M == m) & (y == 0))[0], sh)
+                    sh = S[(m, g)]; tn = np.setdiff1d(np.where((OP == g) & (M == m) & (y == 0))[0], P[(m, g)])
                     src = np.where((OP == g) & (M != m) & (y == 0))[0]
                     if len(sh) == 0 or len(tn) < 5 or len(src) < 5:
                         continue
