@@ -1,99 +1,90 @@
-"""Graphical abstract for the IEEE Access submission (660 x 295 px JPG < 45 KB, plus a 400-dpi PNG).
+"""Graphical abstract for IEEE Access: gagraphic.jpg (660 x 295 px, < 45 KB) and a 1980 x 885 px copy.
 
-The AP curves are read from results_r1/tables/main_means.csv (written by 60_r1_statistics.py).
-Outputs: work/results_r1/figures/gagraphic.jpg and graphical_abstract_hires.png
+Designed for 660 px: the smallest text is 11.6 pt on a 6.6-in canvas (16 px, the IEEE minimum).
+All AP values of panel 3 are read from results_r1/tables/main_means.csv.
 Run:  python scripts/44_graphical_abstract.py
 """
 import os
 os.environ['BSB_RESULTS'] = 'results_r1'
 import _common
+import numpy as np
 import pandas as pd
 from bsb import paths
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Rectangle
-
-BLUE, LBLUE, GREY, ORANGE, GREEN, DARK = '#0072B2', '#DCEAF5', '#F2F2F2', '#D55E00', '#009E73', '#222222'
-plt.rcParams.update({'font.family': 'sans-serif', 'font.sans-serif': ['Arial', 'Liberation Sans', 'DejaVu Sans'],
-                     'font.size': 8, 'axes.linewidth': 0.6})
-
-fig = plt.figure(figsize=(6.6, 2.95))
-bg = fig.add_axes([0, 0, 1, 1]); bg.set_axis_off(); bg.set_xlim(0, 6.6); bg.set_ylim(0, 2.95)
-
-
-def panel(x, w, num, title, color):
-    bg.add_patch(FancyBboxPatch((x, 0.10), w, 2.55, boxstyle='round,pad=0,rounding_size=0.06', fc='white', ec=color, lw=1.0))
-    bg.add_patch(FancyBboxPatch((x, 2.38), w, 0.27, boxstyle='round,pad=0,rounding_size=0.06', fc=color, ec=color, lw=1.0))
-    bg.add_patch(Rectangle((x, 2.38), w, 0.10, fc=color, ec='none'))
-    bg.text(x + 0.10, 2.515, f'{num}  {title}', color='white', fontsize=8.6, fontweight='bold', va='center')
-
-
-def box(x, y, w, h, txt, fc, ec, fs=7.2, bold=False):
-    bg.add_patch(FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0,rounding_size=0.04', fc=fc, ec=ec, lw=0.8))
-    bg.text(x + w / 2, y + h / 2, txt, ha='center', va='center', fontsize=fs, color=DARK, fontweight='bold' if bold else 'normal', linespacing=1.15)
-
-
-def arrow(x0, y0, x1, y1, color='#555555'):
-    bg.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle='-|>', mutation_scale=8, lw=0.9, color=color))
-
-
-# title strip
-bg.text(3.3, 2.82, 'Few-shot cross-machine anomaly detection on CNC vibration data (Bosch, 3 machines, 15 operations)',
-        ha='center', va='center', fontsize=8.4, fontweight='bold', color=DARK)
-
-# ---------- panel 1: shortcut ----------
-x1, w1 = 0.08, 2.02
-panel(x1, w1, '1', 'A hidden shortcut', ORANGE)
-bg.text(x1 + 0.12, 2.17, 'Anomalous recordings are shorter', fontsize=7.4, color=DARK)
-bg.add_patch(Rectangle((x1 + 0.12, 1.90), 1.20, 0.13, fc=LBLUE, ec=BLUE, lw=0.7))
-bg.text(x1 + 1.37, 1.965, 'normal', fontsize=6.8, va='center', color=BLUE)
-bg.add_patch(Rectangle((x1 + 0.12, 1.68), 1.20 * 0.84, 0.13, fc='#FBE5D6', ec=ORANGE, lw=0.7))
-bg.text(x1 + 0.12 + 1.20 * 0.84 + 0.05, 1.745, 'anomaly (0.84×)', fontsize=6.8, va='center', color=ORANGE)
-box(x1 + 0.12, 1.20, w1 - 0.24, 0.36, 'Length alone: AUROC 0.985\nMean AP 0.73–0.77, above all methods', '#FBE5D6', ORANGE, 7.0)
-bg.text(x1 + 0.12, 0.98, 'Trimming control (TC > 0.5: length cue)', fontsize=6.9, color=DARK)
-box(x1 + 0.10, 0.30, 0.86, 0.56, 'Fail:\ntotal energy 0.88,\nDTW 0.66', GREY, '#999999', 6.7)
-box(x1 + 1.02, 0.30, 0.90, 0.56, 'Pass:\n11 methods on\ncentral windows,\n0.46–0.48', '#E3F4EE', GREEN, 6.7)
-
-# ---------- panel 2: method ----------
-x2, w2 = 2.22, 2.08
-panel(x2, w2, '2', 'Shrink unreliable statistics', BLUE)
-box(x2 + 0.12, 1.86, 0.88, 0.40, 'Source machines\npooled statistics', LBLUE, BLUE, 6.9)
-box(x2 + 1.08, 1.86, 0.88, 0.40, 'Target machine\nk normal shots', LBLUE, BLUE, 6.9)
-arrow(x2 + 0.56, 1.855, x2 + 0.86, 1.62); arrow(x2 + 1.52, 1.855, x2 + 1.22, 1.62)
-box(x2 + 0.22, 1.10, 1.64, 0.50, 'Shrinkage of mean and variance\nw · shots + (1 − w) · source\none shot: AP 0.35 → 0.44', 'white', GREEN, 6.8)
-arrow(x2 + 1.04, 1.095, x2 + 1.04, 0.95)
-box(x2 + 0.12, 0.30, 0.88, 0.62, 'Standardize\nwindows; linear\nscorer (Ours-B)', LBLUE, BLUE, 6.8)
-box(x2 + 1.08, 0.30, 0.88, 0.62, 'Late fusion\nwith DANN\n(Ours-C)', '#FBE5D6', ORANGE, 6.8)
-arrow(x2 + 1.003, 0.61, x2 + 1.077, 0.61)
-
-# ---------- panel 3: results ----------
-x3, w3 = 4.42, 2.10
-panel(x3, w3, '3', 'Best choice depends on k', GREEN)
-ax = fig.add_axes([(x3 + 0.38) / 6.6, 0.98 / 2.95, (w3 - 0.52) / 6.6, 1.27 / 2.95])
-k = [0, 1, 3, 5]; AP = pd.read_csv(os.path.join(paths.TABLE_DIR, 'main_means.csv')).pivot(index='method', columns='k', values='ap_mean')
-series = [(lab, AP.loc[key, k].tolist(), c, m, ls) for lab, key, c, m, ls in (
-    ('Duration only', 'Duration only', '#000000', '', '--'), ('CORAL + LR', 'CORAL + LR', GREEN, 's', '-'), ('Ours-C (fusion)', 'Ours-C', BLUE, 'o', '-'),
-    ('Ours-B (EB)', 'Ours-B', '#56B4E9', 'D', '-'), ('Ours-A (shots only)', 'Ours-A', '#777777', 'v', '-'))]
-for name, v, c, m, ls in series:
-    ax.plot(k, v, ls=ls, marker=m, ms=3.2, lw=1.2, color=c, label=name)
-ax.set_xticks(k); ax.set_xlim(-0.3, 5.3); ax.set_ylim(0.28, 0.82)
-ax.set_xlabel('target shots k', fontsize=7, labelpad=1); ax.set_ylabel('AP', fontsize=7, labelpad=1)
-ax.tick_params(labelsize=6.5, length=2, pad=1)
-for s in ('top', 'right'): ax.spines[s].set_visible(False)
-ax.grid(axis='y', color='#E6E6E6', lw=0.5)
-h, l = ax.get_legend_handles_labels()
-fig.legend(h, l, fontsize=6.4, frameon=False, ncol=2, loc='lower center', bbox_to_anchor=((x3 + w3 / 2) / 6.6, 0.16 / 2.95), handlelength=1.6, columnspacing=0.8, labelspacing=0.3)
-
-OUT = os.path.join(paths.WORK, 'results_r1', 'figures')
-os.makedirs(OUT, exist_ok=True)
-hires = os.path.join(OUT, 'graphical_abstract_hires.png')
-fig.savefig(hires, dpi=400)
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Rectangle
 from PIL import Image
-im = Image.open(hires).convert('RGB').resize((660, 295), Image.LANCZOS)
-jpg = os.path.join(OUT, 'gagraphic.jpg')
-for quality in (92, 88, 85, 82, 78, 75, 70):
-    im.save(jpg, quality=quality, optimize=True)
+
+# text colours have a contrast of at least 4.5:1 on white
+BLUE, ORANGE, GREEN, GREY, DARK = '#0072B2', '#B84E00', '#007A59', '#6B6B6B', '#222222'
+T = 11.6
+plt.rcParams.update({'font.family': 'sans-serif', 'font.sans-serif': ['Arial', 'Liberation Sans', 'DejaVu Sans'], 'font.size': T})
+FW, FH = 6.6, 2.95
+fig = plt.figure(figsize=(FW, FH))
+bg = fig.add_axes([0, 0, 1, 1]); bg.set_axis_off(); bg.set_xlim(0, FW); bg.set_ylim(0, FH)
+
+
+def panel(x, w, title, color):
+    bg.add_patch(FancyBboxPatch((x, 0.06), w, FH - 0.12, boxstyle='round,pad=0,rounding_size=0.06', fc='white', ec=color, lw=1.2))
+    bg.add_patch(FancyBboxPatch((x, FH - 0.42), w, 0.36, boxstyle='round,pad=0,rounding_size=0.06', fc=color, ec=color, lw=1.2))
+    bg.add_patch(Rectangle((x, FH - 0.42), w, 0.12, fc=color, ec='none'))
+    bg.text(x + w / 2, FH - 0.245, title, color='white', fontsize=12.5, fontweight='bold', ha='center', va='center')
+
+
+def wave(x, y, w, color, seed):
+    """Schematic vibration trace."""
+    n = int(w * 90); r = np.random.default_rng(seed)
+    v = r.normal(0, 1, n) * (0.55 + 0.45 * np.sin(np.linspace(0, 9 * w, n)) ** 2)
+    bg.plot(np.linspace(x, x + w, n), y + 0.075 * v, color=color, lw=0.8, solid_joinstyle='round')
+
+
+# 1: the shortcut (schematic; the ratio 0.84 is the median relative duration of anomalies)
+x, w = 0.05, 1.95
+panel(x, w, 'Length shortcut', ORANGE)
+bg.text(x + 0.12, 2.31, 'Normal', color=BLUE, va='center')
+wave(x + 0.12, 2.01, 1.71, BLUE, 1)
+bg.text(x + 0.12, 1.67, 'Anomaly', color=ORANGE, va='center')
+wave(x + 0.12, 1.37, 1.71 * 0.84, ORANGE, 2)
+bg.text(x + w / 2, 0.86, 'Length alone:', ha='center', va='center', color=DARK)
+bg.text(x + w / 2, 0.47, 'AUROC 0.985', fontsize=16, fontweight='bold', ha='center', va='center', color=ORANGE)
+
+# 2: the length control (Table III, total band energy)
+x, w = 2.12, 1.95
+panel(x, w, 'Length control', BLUE)
+base, scale = 0.86, 1.62
+for cx, v, c, lab in ((x + 0.51, 0.717, GREY, 'original'), (x + 1.44, 0.084, ORANGE, 'matched')):
+    bg.add_patch(Rectangle((cx - 0.25, base), 0.50, v * scale, fc=c, ec='none'))
+    bg.text(cx, base + v * scale + 0.13, f'{v:.2f}', fontsize=16, fontweight='bold', ha='center', va='center', color=c)
+    bg.text(cx, base - 0.15, lab, ha='center', va='center', color=DARK)
+bg.plot([x + 0.15, x + w - 0.15], [base, base], color=DARK, lw=0.8)
+bg.add_patch(FancyArrowPatch((x + 0.84, 1.75), (x + 1.36, 1.28), arrowstyle='-|>', mutation_scale=14, lw=1.6, color=DARK))
+bg.text(x + w / 2, 0.36, 'AP, energy classifier', ha='center', va='center', color=DARK)
+
+# 3: few-shot adaptation
+x, w = 4.19, 2.36
+panel(x, w, 'Few target recordings', GREEN)
+ax = fig.add_axes([(x + 0.52) / FW, 0.54 / FH, (w - 0.62) / FW, 1.90 / FH])
+K = [0, 1, 3, 5]
+AP = pd.read_csv(os.path.join(paths.TABLE_DIR, 'main_means.csv')).pivot(index='method', columns='k', values='ap_mean')
+for key, c, m, dx in (('CORAL + LR', GREEN, 's', 0), ('Ours-B', BLUE, 'D', 0), ('Ours-A', GREY, 'v', 0)):
+    ax.plot(K, AP.loc[key, K].tolist(), color=c, marker=m, lw=2.0, ms=5.5)
+ax.set_xlim(-0.25, 5.25); ax.set_ylim(0.20, 0.72); ax.set_xticks(K); ax.set_yticks([0.3, 0.4, 0.5, 0.6])
+ax.tick_params(labelsize=T, length=2, pad=2)
+ax.set_xlabel('recordings k', fontsize=T, labelpad=0); ax.set_ylabel('AP', fontsize=T, labelpad=1)
+for s in ('top', 'right'): ax.spines[s].set_visible(False)
+ax.text(5.25, 0.675, 'Alignment', color=GREEN, fontweight='bold', ha='right', va='center')
+ax.text(5.25, 0.335, 'Shrinkage', color=BLUE, fontweight='bold', ha='right', va='center')
+ax.text(5.25, 0.255, 'Shots only', color=GREY, fontweight='bold', ha='right', va='center')
+
+OUT = os.path.join(paths.WORK, 'results_r1', 'figures'); os.makedirs(OUT, exist_ok=True)
+hires = os.path.join(OUT, 'graphical_abstract_hires.png')
+fig.savefig(hires, dpi=600)
+im = Image.open(hires).convert('RGB')
+im.resize((1980, 885), Image.LANCZOS).save(os.path.join(OUT, 'gagraphic_1980x885.jpg'), quality=95, subsampling=0, dpi=(300, 300))
+small = im.resize((660, 295), Image.LANCZOS); jpg = os.path.join(OUT, 'gagraphic.jpg')
+for q in range(96, 60, -2):
+    small.save(jpg, quality=q, subsampling=0, optimize=True, dpi=(300, 300))
     if os.path.getsize(jpg) < 45000:
         break
-print('graphical abstract ->', jpg, os.path.getsize(jpg), 'bytes')
+print('graphical abstract ->', jpg, small.size, os.path.getsize(jpg), 'bytes, quality', q)
