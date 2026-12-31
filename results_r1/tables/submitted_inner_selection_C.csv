@@ -1,0 +1,10 @@
+method,target,C
+"LR, global norm",M01,3e-05
+"LR, global norm",M02,0.0001
+"LR, global norm",M03,3e-05
+Ours-A,M01,3e-05
+Ours-A,M02,3e-05
+Ours-A,M03,1e-05
+Ours-B,M01,3e-05
+Ours-B,M02,3e-05
+Ours-B,M03,1e-05
