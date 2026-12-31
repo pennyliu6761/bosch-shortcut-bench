@@ -114,8 +114,10 @@ def fig5():
         arrow(ax, x + w / 2, y0 - 0.003, x + w / 2, y1 + h + 0.003)
     # EB side note
     bx, bw = 0.655, 0.335
-    box(ax, bx, 0.60, bw, 0.25, 'Shrinkage', r'$\hat{\mu} = w\mu_{\rm shot} + (1-w)\mu_{\rm src}$' + '\n' + r'$\hat{\sigma}^2 = w\sigma^2_{\rm shot} + (1-w)\sigma^2_{\rm src}$' + '\n' + 'Ours-A: $w = 1$' + '\n' + r'Ours-B: $w = kt\,/\,(kt+1)$',
-        fc='white', ec=GREEN, tsize=8, ssize=7)
+    box(ax, bx, 0.60, bw, 0.25, '', fc='white', ec=GREEN)
+    ax.text(bx + bw / 2, 0.812, 'Shrinkage', ha='center', va='center', fontsize=8, fontweight='bold')
+    ax.text(bx + bw / 2, 0.698, r'$\hat{\mu} = w\mu_{\rm shot} + (1-w)\mu_{\rm src}$' + '\n' + r'$\hat{\sigma}^2 = w\sigma^2_{\rm shot} + (1-w)\sigma^2_{\rm src}$' + '\n' + 'Ours-A: $w = 1$' + '\n' + r'Ours-B: $w = kt\,/\,(kt+1)$',
+            ha='center', va='center', fontsize=7, color='#333333')
     arrow(ax, bx - 0.003, 0.715, x + w + 0.003, 0.715, color=GREEN)
     # DANN branch and fusion
     box(ax, bx, 0.28, bw, h, 'DANN', r'Robust z: $z_{\rm DANN}$', fc='#FBE5D6', ec=ORANGE, tsize=8, ssize=7.2)

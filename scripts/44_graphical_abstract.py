@@ -69,7 +69,7 @@ arrow(x2 + 1.003, 0.61, x2 + 1.077, 0.61)
 
 # ---------- panel 3: results ----------
 x3, w3 = 4.42, 2.10
-panel(x3, w3, '3', 'No method is best throughout', GREEN)
+panel(x3, w3, '3', 'Best choice depends on k', GREEN)
 ax = fig.add_axes([(x3 + 0.38) / 6.6, 0.98 / 2.95, (w3 - 0.52) / 6.6, 1.27 / 2.95])
 k = [0, 1, 3, 5]; AP = pd.read_csv(os.path.join(paths.TABLE_DIR, 'main_means.csv')).pivot(index='method', columns='k', values='ap_mean')
 series = [(lab, AP.loc[key, k].tolist(), c, m, ls) for lab, key, c, m, ls in (
